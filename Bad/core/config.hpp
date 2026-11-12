@@ -20,9 +20,9 @@ struct Config {
     std::string BOT_API_URL = "https://api.telegram.org";   // local Bot API server => 2 GB downloads
     std::string API_URL = "https://api.yourdomain.site";   // download API (YouTube -> mp3/mp4); used when API_KEY is set
     std::string API_KEY;
-    std::string SUPPORT_CHANNEL = "https://t.me/PBX_UPDATE";
-    std::string SOURCE_URL = "https://github.com/Badmunda05/NoxBeats/fork";
-    std::string SUPPORT_CHAT = "https://t.me/PBXCHATS";
+    std::string SUPPORT_CHANNEL = "https://t.me/HQ_Tracks";
+    std::string SOURCE_URL = "https://github.com/loverthekiller2026/NoxBeats/fork";
+    std::string SUPPORT_CHAT = "https://t.me/sector_bot_support";
     bool AUTO_LEAVE = false, AUTO_END = false, THUMB_GEN = true, VIDEO_PLAY = true;
     bool YTDLP_UPDATE = true;               // run `yt-dlp -U` once at start
     std::string LANG_CODE = "en";
