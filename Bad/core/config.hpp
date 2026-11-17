@@ -12,7 +12,7 @@ struct Config {
     std::string MONGO_DB_URI;                 // MongoDB connection string (required)
     std::string DB_PATH = "data/bad.json";   // local fallback file, only used in tests / BOT_MOCK
     i64 LOGGER_ID = 0, OWNER_ID = 0;
-    int DURATION_LIMIT = 60 * 60;           // seconds
+    int DURATION_LIMIT = 10800 * 60;           // seconds
     int QUEUE_LIMIT = 20, PLAYLIST_LIMIT = 20;
     static constexpr int kMaxSessions = 10;
     std::vector<std::string> SESSIONS;      // SESSION / SESSION2 .. SESSION10 / STRING_SESSION(S): string sessions
