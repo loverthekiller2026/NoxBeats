@@ -14,7 +14,8 @@ class BotApiClient : public Client {
 public:
     // base_url: "https://api.telegram.org" or a local Bot API server (allows 2 GB downloads).
     BotApiClient(std::string token, std::string base_url, voice::AssistantManager* assistants);
-    bool init(std::string* err);        // getMe
+    bool init(std::string* err);        // getMe; waits through Telegram FloodWait without exiting
+    void set_assistants(voice::AssistantManager* assistants) { a_ = assistants; }
 
     User me() override { return me_; }
     int assistants() override { return a_ ? a_->count() : 0; }
