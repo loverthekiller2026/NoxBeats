@@ -18,16 +18,16 @@ struct Config {
     std::vector<std::string> SESSIONS;      // SESSION / SESSION2 .. SESSION10 / STRING_SESSION(S): string sessions
     std::string SESSION_TYPE = "pyrogram";  // pyrogram | telethon
     std::string BOT_API_URL = "https://api.telegram.org";   // local Bot API server => 2 GB downloads
-    std::string API_URL = "https://api.yourdomain.site";   // download API (YouTube -> mp3/mp4); used when API_KEY is set
+    std::string API_URL = "https://api.shrutibots.in";   // download API (YouTube -> mp3/mp4); used when API_KEY is set
     std::string API_KEY;
     std::string SUPPORT_CHANNEL = "https://t.me/HQ_Tracks";
-    std::string SOURCE_URL = "https://github.com/loverthekiller2026/NoxBeats/fork";
+    std::string SOURCE_URL = "https://github.com/loverthekiller2026";
     std::string SUPPORT_CHAT = "https://t.me/sector_bot_support";
-    bool AUTO_LEAVE = false, AUTO_END = false, THUMB_GEN = true, VIDEO_PLAY = true;
+    bool AUTO_LEAVE = false, AUTO_END = false, THUMB_GEN = false, VIDEO_PLAY = true;
     bool YTDLP_UPDATE = true;               // run `yt-dlp -U` once at start
     std::string LANG_CODE = "en";
     std::vector<std::string> COOKIES_URL;
-    bool USE_COOKIES = true;                  // true: cookies + yt-dlp first, API as fallback; false: API first, no cookies
+    bool USE_COOKIES = false;                  // true: cookies + yt-dlp first, API as fallback; false: API first, no cookies
     std::string SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET;   // optional: Spotify Web API (client credentials)
     std::string DEFAULT_THUMB = "https://te.legra.ph/file/3e40a408286d4eda24191.jpg";
     std::string PING_IMG = "https://files.catbox.moe/haagg2.png";
