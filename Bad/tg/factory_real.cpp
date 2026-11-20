@@ -9,16 +9,25 @@ static std::unique_ptr<voice::AssistantManager> g_mgr;
 
 std::unique_ptr<tg::Client> create_tg_client() {
     const Config& c = config();
+
+    // Validate the Bot API token first. If Telegram returns FloodWait for
+    // getMe, BotApiClient::init waits in-process; MTProto assistants are not
+    // repeatedly disconnected/reconnected by Railway restart cycles.
+    auto client = std::make_unique<tg::BotApiClient>(c.BOT_TOKEN, c.BOT_API_URL, nullptr);
+    std::string err;
+    if (!client->init(&err))
+        throw std::runtime_error("Bot API initialization failed: " + err);
+
     voice::AssistantOptions o;
     o.sessions = c.SESSIONS;
     o.session_type = c.SESSION_TYPE;
     o.api_id = c.API_ID;
     g_mgr = std::make_unique<voice::AssistantManager>(o);
-    std::string err;
-    if (!g_mgr->start(&err)) { g_mgr.reset(); throw std::runtime_error(err); }
-
-    auto client = std::make_unique<tg::BotApiClient>(c.BOT_TOKEN, c.BOT_API_URL, g_mgr.get());
-    if (!client->init(&err)) throw std::runtime_error("Bot API getMe failed (wrong BOT_TOKEN?): " + err);
+    if (!g_mgr->start(&err)) {
+        g_mgr.reset();
+        throw std::runtime_error("Assistant startup failed: " + err);
+    }
+    client->set_assistants(g_mgr.get());
     return client;
 }
 
