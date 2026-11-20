@@ -99,12 +99,33 @@ json BotApiClient::call(const std::string& method, const json& params) {
 }
 
 bool BotApiClient::init(std::string* err) {
-    try {
-        me_ = parse_user(call("getMe", json::object()));
-        return me_.id != 0;
-    } catch (const std::exception& e) {
-        if (err) *err = e.what();
-        return false;
+    // Telegram may temporarily rate-limit getMe (HTTP 429). Keep this process
+    // alive and honor retry_after instead of exiting and triggering a Railway
+    // restart loop. Assistants are deliberately started only after this succeeds.
+    for (;;) {
+        if (stop_.load()) {
+            if (err) *err = "startup cancelled";
+            return false;
+        }
+        try {
+            me_ = parse_user(call("getMe", json::object()));
+            if (me_.id != 0) return true;
+            if (err) *err = "getMe returned an empty bot identity";
+            return false;
+        } catch (const Error& e) {
+            if (e.kind != Err::FloodWait) {
+                if (err) *err = e.what();
+                return false;
+            }
+            const int wait_seconds = e.wait > 0 ? e.wait : 5;
+            log::warn("Telegram getMe FloodWait: waiting " + std::to_string(wait_seconds) +
+                      " seconds before retry; process will remain running.");
+            for (int elapsed = 0; elapsed < wait_seconds && !stop_.load(); ++elapsed)
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+        } catch (const std::exception& e) {
+            if (err) *err = e.what();
+            return false;
+        }
     }
 }
 
