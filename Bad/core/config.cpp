@@ -40,7 +40,7 @@ Config Config::load() {
     Config c;
     c.API_ID = geti("API_ID", 0);
     c.API_HASH = get("API_HASH");
-    c.BOT_TOKEN = get("BOT_TOKEN", get("BOT_TOKEN"));
+    c.BOT_TOKEN = get("BOT_TOKEN", get("TOKEN"));
     c.DB_PATH = get("DB_PATH", c.DB_PATH);
     c.MONGO_DB_URI = get("MONGO_DB_URI", get("MONGO_URL", get("MONGO_DB_URL")));
     c.LOGGER_ID = geti("LOGGER_ID", 0);
