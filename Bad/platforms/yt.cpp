@@ -383,45 +383,49 @@ std::string YouTube::download(const std::string& id, bool video) {
     // ids come from yt-dlp output, but validate anyway: they become part of a path
     if (id.empty() || id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos)
         return "";
-    std::string ext = video ? "mp4" : "webm";
-    std::string filename = "downloads/" + id + "." + ext;
     std::string have = cached(id, video);
     if (!have.empty()) return have;
     fs::create_directories("downloads");
-    // USE_COOKIES=True : yt-dlp with cookies first, the download API as the fallback
-    // USE_COOKIES=False: the download API first (fast start), plain yt-dlp only when the API fails
+
+    // Keep the fast extraction API as the primary source. If it is unavailable
+    // (including HTTP 5xx), fall back to yt-dlp; yt-dlp tries configured cookies
+    // first and then makes one anonymous attempt.
     const bool api_set = !config().API_KEY.empty() && !config().API_URL.empty();
-    const bool cookies_first = config().USE_COOKIES;
-    if (api_set && !cookies_first) {
+    if (api_set) {
         std::string via = download_via_api(id, video);
         if (!via.empty()) return via;
-        log::info("API download failed: using yt-dlp for " + id);
+        log::info("API download failed: falling back to yt-dlp for " + id);
     }
-    std::string got = download_ytdlp(id, video);
-    if (!got.empty()) return got;
-    if (api_set && cookies_first) {
-        log::info("yt-dlp failed: trying the download API for " + id);
-        return download_via_api(id, video);
-    }
-    return "";
+    return download_ytdlp(id, video);
 }
 
 std::string YouTube::download_ytdlp(const std::string& id, bool video) {
     std::string ext = video ? "mp4" : "webm";
     std::string filename = "downloads/" + id + "." + ext;
 
-    std::vector<std::string> a{yt_dlp, "--quiet", "--no-warnings", "--no-playlist", "--geo-bypass",
-                               "--no-overwrites", "--no-check-certificates", "-o", "downloads/%(id)s.%(ext)s"};
-    std::string cookie = config().USE_COOKIES ? get_cookies() : "";
-    if (!cookie.empty()) { a.push_back("--cookies"); a.push_back(cookie); }
-    if (video) {
-        a.insert(a.end(), {"-f", "(bestvideo[height<=?720][width<=?1280][ext=mp4])+(bestaudio)", "--merge-output-format", "mp4"});
-    } else {
-        a.insert(a.end(), {"-f", "bestaudio[ext=webm][acodec=opus]"});
+    auto run_ytdlp = [&](const std::string& cookie) {
+        std::vector<std::string> a{yt_dlp, "--quiet", "--no-warnings", "--no-playlist", "--geo-bypass",
+                                   "--no-overwrites", "--no-check-certificates", "-o", "downloads/%(id)s.%(ext)s"};
+        if (!cookie.empty()) { a.push_back("--cookies"); a.push_back(cookie); }
+        if (video) {
+            a.insert(a.end(), {"-f", "(bestvideo[height<=?720][width<=?1280][ext=mp4])+(bestaudio)", "--merge-output-format", "mp4"});
+        } else {
+            a.insert(a.end(), {"-f", "bestaudio[ext=webm][acodec=opus]"});
+        }
+        a.push_back("--");
+        a.push_back("https://www.youtube.com/watch?v=" + id);
+        return util::exec(a, 900);
+    };
+
+    // If a cookie file is configured, use it to handle YouTube bot checks.
+    // If it is expired or rejected, retry once without it rather than failing
+    // every download because of a stale cookie.
+    const std::string cookie = get_cookies();
+    auto r = run_ytdlp(cookie);
+    if ((r.code != 0 || !fs::exists(filename)) && !cookie.empty()) {
+        log::warn("yt-dlp cookie attempt failed for " + id + "; retrying without cookies");
+        r = run_ytdlp("");
     }
-    a.push_back("--");
-    a.push_back("https://www.youtube.com/watch?v=" + id);
-    auto r = util::exec(a, 900);
     if (r.code != 0 || !fs::exists(filename)) {
         log::warn("yt-dlp download failed for " + id + " (exit " + std::to_string(r.code) + "): " + tail_of(r.err));
         return "";
