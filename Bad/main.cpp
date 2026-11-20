@@ -130,7 +130,9 @@ int main(int argc, char** argv) {
     bad().boot();
     register_all();
     log::info("Loaded " + std::to_string(module_count()) + " modules.");
-    if (config().USE_COOKIES && !config().COOKIES_URL.empty()) yt().save_cookies(config().COOKIES_URL);
+    // Load configured cookies regardless of USE_COOKIES: API remains primary,
+    // but yt-dlp needs cookies as a fallback when YouTube challenges the server.
+    if (!config().COOKIES_URL.empty()) yt().save_cookies(config().COOKIES_URL);
     load_runtime_sets();
     log::info("Loaded " + std::to_string(sudo_count()) + " sudo users.");
     start_background_tasks();
